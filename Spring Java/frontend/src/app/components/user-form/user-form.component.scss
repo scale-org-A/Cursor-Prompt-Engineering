@@ -1,0 +1,40 @@
+.user-form-container {
+  min-width: 400px;
+  max-width: 500px;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.form-field {
+  flex: 1;
+}
+
+mat-dialog-content {
+  padding: 20px 0;
+}
+
+mat-dialog-actions {
+  padding: 16px 0;
+  margin: 0;
+}
+
+// Responsive design
+@media (max-width: 600px) {
+  .user-form-container {
+    min-width: 300px;
+    max-width: 400px;
+  }
+  
+  .form-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .form-field {
+    width: 100%;
+  }
+}

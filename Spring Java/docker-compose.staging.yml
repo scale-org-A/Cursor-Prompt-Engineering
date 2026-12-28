@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # MySQL Database for Staging
+  mysql:
+    image: mysql:8.0
+    container_name: user-management-mysql-staging
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: staging_password
+      MYSQL_DATABASE: user_management_staging
+      MYSQL_USER: staging_user
+      MYSQL_PASSWORD: staging_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_staging_data:/var/lib/mysql
+    networks:
+      - staging-network
+
+  # Spring Boot Backend for Staging
+  backend:
+    image: your-registry.com/user-management-system-backend:latest
+    container_name: user-management-backend-staging
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: staging
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: user_management_staging
+      DB_USERNAME: staging_user
+      DB_PASSWORD: staging_password
+      JWT_SECRET: staging-secret-key
+    ports:
+      - "8081:8080"
+    depends_on:
+      - mysql
+    networks:
+      - staging-network
+
+  # Angular Frontend for Staging
+  frontend:
+    image: your-registry.com/user-management-system-frontend:latest
+    container_name: user-management-frontend-staging
+    restart: unless-stopped
+    ports:
+      - "4201:80"
+    depends_on:
+      - backend
+    networks:
+      - staging-network
+
+volumes:
+  mysql_staging_data:
+    driver: local
+
+networks:
+  staging-network:
+    driver: bridge

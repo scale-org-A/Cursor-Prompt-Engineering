@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  # MySQL Database for Production
+  mysql:
+    image: mysql:8.0
+    container_name: user-management-mysql-prod
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: user_management_prod
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_prod_data:/var/lib/mysql
+      - ./docker/mysql/prod-config.cnf:/etc/mysql/conf.d/prod-config.cnf
+    networks:
+      - prod-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  # Spring Boot Backend for Production
+  backend:
+    image: your-registry.com/user-management-system-backend:latest
+    container_name: user-management-backend-prod
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: user_management_prod
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    networks:
+      - prod-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  # Angular Frontend for Production
+  frontend:
+    image: your-registry.com/user-management-system-frontend:latest
+    container_name: user-management-frontend-prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+    networks:
+      - prod-network
+    volumes:
+      - ./docker/nginx/ssl:/etc/nginx/ssl:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+
+  # Nginx Reverse Proxy for Production
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: user-management-nginx-prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/prod-nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - prod-network
+
+volumes:
+  mysql_prod_data:
+    driver: local
+
+networks:
+  prod-network:
+    driver: bridge
